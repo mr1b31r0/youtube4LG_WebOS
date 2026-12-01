@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "apps": [
+    {
+      "id": "youtube.leanback.v4",
+      "version": "2.0.2-custom",
+      "type": "web",
+      "title": "YouTube Player (Rust)",
+      "appDescription": "Lightweight YouTube player with Rust backend. No Node.js bloat, yt-dlp stream extraction, optimized for older WebOS TVs.",
+      "iconColor": "#FF0000",
+      "sourceUrl": "https://github.com/mr1b31r0/youtube4LG_WebOS/releases/download/v2.0.2-custom/youtube-custom.ipk",
+      "ipkUrl": "https://github.com/mr1b31r0/youtube4LG_WebOS/releases/download/v2.0.2-custom/youtube-custom.ipk",
+      "changelog": "- Rust-based backend (550KB binary)\n- Embedded yt-dlp integration\n- Native HTML5 video player\n- Zero Node.js dependencies\n- Optimized for older WebOS 2.x\n- Direct stream playback"
+    }
+  ]
+}
