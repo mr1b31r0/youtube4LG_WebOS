@@ -9,18 +9,47 @@
   var SEARCH_CLIENT = { clientName: 'WEB', clientVersion: '2.20260114.08.00', hl: 'en' };
   var visitorData = null;
 
+  // YouTube answers 403 to requests whose Origin is file://, which is what a packaged webOS app
+  // sends. Requests made with the XMLHttpRequest of a hidden youtube.com frame are same-origin.
+  var frame = document.getElementById('yt-frame');
+  var frameReady = false;
+  var waiting = [];
+
+  function frameIsReady() {
+    if (frameReady) { return; }
+    frameReady = true;
+    for (var i = 0; i < waiting.length; i++) { waiting[i](); }
+    waiting = [];
+  }
+  frame.addEventListener('load', frameIsReady);
+  setTimeout(frameIsReady, 8000);
+
+  function newRequest() {
+    try {
+      return { xhr: new frame.contentWindow.XMLHttpRequest(), via: 'frame' };
+    } catch (e) {
+      return { xhr: new XMLHttpRequest(), via: 'direct' };
+    }
+  }
+
   function post(endpoint, body, onDone) {
-    var xhr = new XMLHttpRequest();
+    if (!frameReady) {
+      waiting.push(function () { post(endpoint, body, onDone); });
+      return;
+    }
+    var request = newRequest();
+    var xhr = request.xhr;
+    var via = ' (' + request.via + ')';
     xhr.open('POST', API + endpoint + '?prettyPrint=false');
     xhr.setRequestHeader('Content-Type', 'application/json');
     xhr.timeout = 20000;
     xhr.onload = function () {
       var json = null;
       try { json = JSON.parse(xhr.responseText); } catch (e) {}
-      if (json) { onDone(null, json); } else { onDone('YouTube answered HTTP ' + xhr.status); }
+      if (json) { onDone(null, json); } else { onDone('YouTube answered HTTP ' + xhr.status + via); }
     };
-    xhr.onerror = function () { onDone('request blocked or no network'); };
-    xhr.ontimeout = function () { onDone('YouTube did not answer in time'); };
+    xhr.onerror = function () { onDone('request blocked or no network' + via); };
+    xhr.ontimeout = function () { onDone('YouTube did not answer in time' + via); };
     xhr.send(JSON.stringify(body));
   }
 
