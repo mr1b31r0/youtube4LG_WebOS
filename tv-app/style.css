@@ -1,0 +1,78 @@
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  color: #eee;
+  font-family: sans-serif;
+  overflow: hidden;
+}
+
+#video {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #000;
+}
+
+#panel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #111;
+  text-align: center;
+  padding-top: 12%;
+  box-sizing: border-box;
+  font-size: 32px;
+}
+
+#panel h1 {
+  font-size: 56px;
+  margin: 0 0 40px;
+}
+
+#panel p {
+  margin: 12px 0;
+}
+
+#backend {
+  font-size: 48px;
+  color: #fff;
+  font-weight: bold;
+}
+
+#test {
+  margin-top: 48px;
+  font-size: 32px;
+  padding: 18px 48px;
+  border: 4px solid transparent;
+  border-radius: 8px;
+  background: #c00;
+  color: #fff;
+}
+
+#test:focus {
+  border-color: #fff;
+  outline: none;
+}
+
+#keys {
+  font-size: 24px;
+  color: #888;
+  padding-top: 48px;
+}
+
+#status {
+  position: absolute;
+  left: 40px;
+  bottom: 40px;
+  padding: 14px 24px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.75);
+  font-size: 30px;
+  display: none;
+}

@@ -1,159 +1,48 @@
-# YouTube Player for LG WebOS (Rust Edition)
+# YouTube Player for old LG webOS TVs
 
-Ultra-lightweight YouTube player for older LG WebOS TVs (WebOS 2.x+). Fixes freezing/crashing on old hardware.
+A minimal YouTube player for LG TVs whose stock YouTube app freezes on long videos. Work in progress.
 
-## Why This?
+The TV app does almost nothing: it hands an HLS stream to the TV's built-in video player, so there is no heavy JavaScript player running on the TV. Finding the stream is done by a small Rust backend on another machine on your network.
 
-Standard YouTube app freezes on old TVs due to bloated JavaScript. This player:
-- Uses **Rust backend** (550KB single binary, no Node.js bloat)
-- Extracts streams with **yt-dlp** (direct video URLs, no YouTube player overhead)
-- Plays with native **HTML5 video** (minimal CPU usage)
-- **No ads**, **no tracking**, **no bloat**
-
-## Installation
-
-### Via Homebrew Channel (easiest)
-
-1. On your LG WebOS TV, open **Homebrew Channel**
-2. Add custom repository: `https://raw.githubusercontent.com/mr1b31r0/youtube4LG_WebOS/main/repo.json`
-3. Find "YouTube Player (Rust)" in the app list
-4. Install
-
-### Manual (via USB/SSH)
-
-Download `youtube-custom.ipk` from [Releases](https://github.com/mr1b31r0/youtube4LG_WebOS/releases) and install using your preferred method.
-
-## Features
-
-- ✅ **Lightweight** - 550KB backend binary
-- ✅ **Fast** - Direct stream playback, no bloated player
-- ✅ **Safe** - Rust memory safety, no security issues
-- ✅ **Private** - No tracking, no ads, no telemetry
-- ✅ **Works on old TVs** - Tested on 2015+ models
-- ✅ **Full keyboard control** - Play/pause/seek/volume via remote
-- ✅ **YouTube URL support** - Paste URL or video ID
-
-## Keyboard Controls
-
-- **Space**: Play/Pause
-- **↑/↓**: Volume up/down
-- **←/→**: Seek back/forward 5 seconds
-- **F**: Fullscreen
-
-## Architecture
+## How it works
 
 ```
-┌─────────────────────────────────────┐
-│  Cobalt Browser (WebOS)             │
-│  ├─ Embedded HTML5 Player UI        │
-│  └─ Calls /api/stream on startup    │
-└──────────────┬──────────────────────┘
-               │ HTTP (localhost:8765)
-┌──────────────▼──────────────────────┐
-│  Rust Backend (550KB binary)        │
-│  ├─ HTTP Server                     │
-│  ├─ /api/stream?v=<videoId>         │
-│  └─ Exec yt-dlp subprocess          │
-└──────────────┬──────────────────────┘
-               │ Subprocess
-┌──────────────▼──────────────────────┐
-│  yt-dlp (stream extraction)         │
-│  → Returns direct stream URL        │
-└─────────────────────────────────────┘
+phone / PC browser ──paste link──▶ Rust backend (your PC, port 8770) ──yt-dlp──▶ YouTube
+                                        ▲
+TV app polls for a queued video ────────┘
+TV's native player fetches the H.264 HLS stream straight from YouTube
 ```
 
-## Development
+- `src/main.rs`: the backend. Runs yt-dlp, keeps only the H.264 variants of the HLS manifest (up to 1080p), serves a "send to TV" page.
+- `tv-app/`: the webOS app, plain ES5 so it runs on the Chrome 38 era engine of webOS 2.x.
+- `build-ipk.sh`: packages `tv-app/` and regenerates `repo.json` with the matching hash.
 
-### Build Locally
+## Run the backend
+
+Needs `curl` and a recent yt-dlp (old versions cannot extract from YouTube). A copy in `bin/yt-dlp` is used if present, or set `YTDLP=/path/to/yt-dlp`.
 
 ```bash
 cargo build --release
+./target/release/player-backend      # PORT=8770 by default
 ```
 
-Binary: `target/release/player-backend` (556KB x86-64)
+## Install on the TV
 
-### Run
+1. Set the backend address in `tv-app/config.js`, then run `./build-ipk.sh` and push.
+2. In Homebrew Channel add the repository
+   `https://raw.githubusercontent.com/mr1b31r0/youtube4LG_WebOS/main/repo.json`
+3. Install "YouTube Player (Rust)".
 
-```bash
-./target/release/player-backend
-# Server on http://localhost:8765
-```
+## Use
 
-### Cross-compile for ARM (WebOS TV)
+Open `http://<backend-address>:8770` on a phone or PC, paste a YouTube link, and it plays on the TV.
 
-```bash
-rustup target add armv7-unknown-linux-gnueabihf
-cargo build --release --target armv7-unknown-linux-gnueabihf
-```
+Remote: OK pauses, left/right seek 10 s, rewind/forward seek 1 min, Back stops.
 
-Binary: `target/armv7-unknown-linux-gnueabihf/release/player-backend` (550KB ARM)
+## Status
 
-## Technical Details
-
-**Backend (Rust)**
-- Zero external dependencies (pure Rust stdlib)
-- Single binary (no runtime, no bloat)
-- Embedded web UI (HTML/CSS/JS inside binary)
-- yt-dlp subprocess wrapper
-- CORS enabled
-- Memory safe (no buffer overflows, use-after-free, etc.)
-
-**Frontend (HTML5)**
-- Minimal JavaScript (vanilla, no frameworks)
-- Native `<video>` tag for playback
-- Full keyboard control support
-- Lightweight CSS (no animations)
-
-**Integration**
-- Packaged with Cobalt (WebOS browser engine)
-- Both run as single app on TV
-- No external services needed
-
-## Why Rust over Node.js?
-
-| Aspect | Rust | Node.js |
-|--------|------|---------|
-| **Binary Size** | 550KB | 50MB+ |
-| **Memory** | ~20MB | ~100MB+ |
-| **Startup** | <1s | 3-5s |
-| **Security** | Memory-safe | Security theater |
-| **Dependencies** | 0 | 100s+ |
-| **Runtime** | Native | Interpreter |
-
-## Compatibility
-
-- ✅ LG WebOS 2.x (2015+)
-- ✅ LG WebOS 3.x
-- ✅ LG WebOS 4.x
-- ✅ LG WebOS 5.x+
-
-Tested on 65UF850V-ZB (2015, WebOS 2.2.0)
-
-## Troubleshooting
-
-**App won't launch**
-- Restart TV
-- Check if yt-dlp is installed: `which yt-dlp`
-
-**Video won't play**
-- Verify YouTube URL is valid
-- Check TV has internet connection
-- Try different video
-
-**Crashes/freezes**
-- Check TV memory: Settings > About > Storage
-- Clear cache: Settings > System > Storage > Clear Cache
+Developed against a 65UF850V (webOS 2.2.0). The backend is verified; playback on the TV is being tested. Known limits: the backend must be running on the network, H.264 only (1080p maximum), no browsing or search.
 
 ## License
 
-MIT - Free for everyone
-
-## Credits
-
-- Cobalt engine by Google
-- yt-dlp by yt-dlp contributors
-- Inspired by [Bolli-YouTube](https://github.com/aktiwers/bolli-youtube)
-
----
-
-**Built by Manuel Ribeiro** | [GitHub](https://github.com/mr1b31r0)
+MIT

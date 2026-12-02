@@ -9,23 +9,22 @@
     {
       "id": "youtube.webos.rust",
       "title": "YouTube Player (Rust)",
-      "shortDescription": "Lightweight YouTube player - 550KB Rust backend, yt-dlp, optimized for older WebOS TVs.",
-      "description": "Lightweight YouTube player - Rust backend, yt-dlp stream extraction, optimized for older WebOS TVs. No ads, no bloat.",
-      "iconUri": "https://raw.githubusercontent.com/mr1b31r0/youtube4LG_WebOS/main/icon.png",
+      "shortDescription": "Minimal YouTube player for old LG webOS TVs. Plays through the TV's native video player; needs the companion backend on your network.",
+      "iconUri": "https://raw.githubusercontent.com/mr1b31r0/youtube4LG_WebOS/main/dist/icon.png",
       "pool": "main",
       "manifest": {
         "id": "youtube.webos.rust",
-        "version": "2.0.2-custom",
-        "type": "web",
         "title": "YouTube Player (Rust)",
-        "appDescription": "Lightweight YouTube player with Rust backend. Direct stream playback, yt-dlp integration, optimized for WebOS 2.x+. No Node.js bloat, no ads, no tracking.",
-        "iconUri": "https://raw.githubusercontent.com/mr1b31r0/youtube4LG_WebOS/main/icon.png",
+        "version": "0.1.0",
+        "type": "web",
+        "appDescription": "Minimal YouTube player for old LG webOS TVs. Plays through the TV's native video player; needs the companion backend on your network.",
+        "iconUri": "https://raw.githubusercontent.com/mr1b31r0/youtube4LG_WebOS/main/dist/icon.png",
         "sourceUrl": "https://github.com/mr1b31r0/youtube4LG_WebOS",
         "rootRequired": false,
-        "ipkUrl": "https://raw.githubusercontent.com/mr1b31r0/youtube4LG_WebOS/main/youtube-custom.ipk",
-        "ipkSize": 15054232,
+        "ipkUrl": "https://raw.githubusercontent.com/mr1b31r0/youtube4LG_WebOS/main/dist/youtube.webos.rust_0.1.0_all.ipk",
+        "ipkSize": 4234,
         "ipkHash": {
-          "sha256": "845bc6d5022e2db8c5341f55ff9a9e09cc24efdee704154b46e15bca349f1762"
+          "sha256": "20879e92288e692e443e16f2778fc2ba14d11d9b159e63cc810928770cb027fe"
         }
       }
     }
