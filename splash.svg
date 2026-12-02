@@ -5,4 +5,5 @@
   <text x="960" y="680" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-weight="bold" font-size="68" fill="#fff">YouTube Player</text>
   <text x="960" y="735" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="30" fill="#999">for LG webOS</text>
   <text x="960" y="840" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="34" fill="#ddd">by Manuel Ribeiro <tspan fill="#cc0000">-</tspan> the No Hat Hacker</text>
+  <text x="960" y="900" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="28" fill="#999">visit us at <tspan fill="#fff">https://www.nohathacker.com</tspan></text>
 </svg>
