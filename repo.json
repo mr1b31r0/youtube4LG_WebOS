@@ -15,16 +15,16 @@
       "manifest": {
         "id": "youtube.webos.rust",
         "title": "YouTube Player (Rust)",
-        "version": "0.2.0",
+        "version": "0.2.1",
         "type": "web",
         "appDescription": "Standalone YouTube player for old LG webOS TVs: search and play through the native video player, with no heavy web player and no helper device.",
         "iconUri": "https://raw.githubusercontent.com/mr1b31r0/youtube4LG_WebOS/main/dist/icon.png",
         "sourceUrl": "https://github.com/mr1b31r0/youtube4LG_WebOS",
         "rootRequired": false,
-        "ipkUrl": "https://raw.githubusercontent.com/mr1b31r0/youtube4LG_WebOS/main/dist/youtube.webos.rust_0.2.0_all.ipk",
-        "ipkSize": 5770,
+        "ipkUrl": "https://raw.githubusercontent.com/mr1b31r0/youtube4LG_WebOS/main/dist/youtube.webos.rust_0.2.1_all.ipk",
+        "ipkSize": 6098,
         "ipkHash": {
-          "sha256": "4ec82fd18b8bfd9a6680561e55b26feb27bf3d3a1716bc29c4eadfc286465caf"
+          "sha256": "a99e1604363efc0757d82172e4eed0d66d1b1188ab708c1568bded0f60f2d333"
         }
       }
     }

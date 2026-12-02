@@ -1,0 +1,12 @@
+{
+  "id": "youtube.webos.rust",
+  "version": "0.2.1",
+  "vendor": "Manuel Ribeiro",
+  "type": "web",
+  "main": "index.html",
+  "title": "YouTube Player (Rust)",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "iconColor": "#CC0000",
+  "disableBackHistoryAPI": true
+}
