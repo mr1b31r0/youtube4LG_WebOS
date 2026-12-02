@@ -20,7 +20,11 @@
         "iconUri": "https://raw.githubusercontent.com/mr1b31r0/youtube4LG_WebOS/main/icon.png",
         "sourceUrl": "https://github.com/mr1b31r0/youtube4LG_WebOS",
         "rootRequired": false,
-        "ipkUrl": "https://raw.githubusercontent.com/mr1b31r0/youtube4LG_WebOS/main/youtube-custom.ipk"
+        "ipkUrl": "https://raw.githubusercontent.com/mr1b31r0/youtube4LG_WebOS/main/youtube-custom.ipk",
+        "ipkSize": 15054232,
+        "ipkHash": {
+          "sha256": "845bc6d5022e2db8c5341f55ff9a9e09cc24efdee704154b46e15bca349f1762"
+        }
       }
     }
   ]
