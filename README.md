@@ -80,7 +80,7 @@ The screen has a menu on the left (Search and your playlists) and a list on the 
 
 The Magic Remote pointer also works: point and click.
 
-Before the first search the list shows the videos of the [NoHatHacker](https://www.nohathacker.com) channel. **About** in the left menu explains why this app exists.
+Before the first search the list shows the videos of the [NoHatHacker YouTube channel](https://www.youtube.com/@nohathacker) ([nohathacker.com](https://www.nohathacker.com)). **About** in the left menu explains why this app exists.
 
 ## Layout
 
