@@ -5,6 +5,7 @@ html, body {
   background: #000;
   color: #eee;
   font-family: sans-serif;
+  font-size: 1.7vw;
   overflow: hidden;
 }
 
@@ -17,62 +18,77 @@ html, body {
   background: #000;
 }
 
-#panel {
+#browse {
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
   background: #111;
-  text-align: center;
-  padding-top: 12%;
+  padding: 4vh 5vw;
   box-sizing: border-box;
-  font-size: 32px;
 }
 
-#panel h1 {
-  font-size: 56px;
-  margin: 0 0 40px;
-}
-
-#panel p {
-  margin: 12px 0;
-}
-
-#backend {
-  font-size: 48px;
-  color: #fff;
-  font-weight: bold;
-}
-
-#test {
-  margin-top: 48px;
-  font-size: 32px;
-  padding: 18px 48px;
-  border: 4px solid transparent;
-  border-radius: 8px;
-  background: #c00;
+#query {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 2.2vw;
+  padding: 1.5vh 1.5vw;
+  border: 0.3vw solid #333;
+  border-radius: 0.6vw;
+  background: #222;
   color: #fff;
 }
 
-#test:focus {
+#query:focus {
   border-color: #fff;
   outline: none;
 }
 
+#results {
+  margin-top: 3vh;
+  height: 72vh;
+  overflow: hidden;
+}
+
+.row {
+  height: 9vh;
+  padding: 1vh 1.5vw;
+  box-sizing: border-box;
+  border-radius: 0.6vw;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.row.focused {
+  background: #c00;
+}
+
+.row .title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row .meta {
+  font-size: 1.2vw;
+  color: #bbb;
+}
+
 #keys {
-  font-size: 24px;
-  color: #888;
-  padding-top: 48px;
+  position: absolute;
+  bottom: 2vh;
+  left: 5vw;
+  margin: 0;
+  font-size: 1.2vw;
+  color: #777;
 }
 
 #status {
   position: absolute;
-  left: 40px;
-  bottom: 40px;
-  padding: 14px 24px;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.75);
-  font-size: 30px;
+  left: 3vw;
+  bottom: 6vh;
+  padding: 1.2vh 1.5vw;
+  border-radius: 0.6vw;
+  background: rgba(0, 0, 0, 0.8);
   display: none;
 }
