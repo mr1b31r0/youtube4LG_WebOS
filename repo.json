@@ -9,8 +9,10 @@
     {
       "id": "youtube.webos.rust",
       "title": "YouTube Player (Rust)",
+      "shortDescription": "Lightweight YouTube player - 550KB Rust backend, yt-dlp, optimized for older WebOS TVs.",
       "description": "Lightweight YouTube player - Rust backend, yt-dlp stream extraction, optimized for older WebOS TVs. No ads, no bloat.",
       "iconUri": "https://raw.githubusercontent.com/mr1b31r0/youtube4LG_WebOS/main/icon.png",
+      "pool": "main",
       "manifest": {
         "id": "youtube.webos.rust",
         "version": "2.0.2-custom",
