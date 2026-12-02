@@ -7,12 +7,12 @@
   },
   "packages": [
     {
-      "id": "youtube.leanback.v4",
+      "id": "youtube.webos.rust",
       "title": "YouTube Player (Rust)",
       "description": "Lightweight YouTube player - Rust backend, yt-dlp stream extraction, optimized for older WebOS TVs. No ads, no bloat.",
       "iconUri": "https://raw.githubusercontent.com/mr1b31r0/youtube4LG_WebOS/main/icon.png",
       "manifest": {
-        "id": "youtube.leanback.v4",
+        "id": "youtube.webos.rust",
         "version": "2.0.2-custom",
         "type": "web",
         "title": "YouTube Player (Rust)",
