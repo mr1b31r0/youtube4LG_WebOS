@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <rect width="1920" height="1080" fill="#0f0f0f"/>
+  <rect x="820" y="290" width="280" height="280" rx="56" fill="#cc0000"/>
+  <path d="M925 360 L1030 430 L925 500 Z" fill="#fff"/>
+  <text x="960" y="680" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-weight="bold" font-size="68" fill="#fff">YouTube Player</text>
+  <text x="960" y="735" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="30" fill="#999">for LG webOS</text>
+  <text x="960" y="840" text-anchor="middle" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-size="34" fill="#ddd">by Manuel Ribeiro <tspan fill="#cc0000">-</tspan> the No Hat Hacker</text>
+</svg>

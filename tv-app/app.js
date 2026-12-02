@@ -580,4 +580,25 @@
   });
 
   refresh();
+
+  // ---------- start-up screen ----------
+
+  // Stays up until the YouTube frame has loaded (searches need it), for at least 1.2 s and at most 4 s.
+  (function () {
+    var splash = document.getElementById('splash');
+    var frame = document.getElementById('yt-frame');
+    var shownAt = Date.now();
+    var done = false;
+    function hide() {
+      if (done) { return; }
+      done = true;
+      setTimeout(function () {
+        splash.className = 'gone';
+        setTimeout(function () { splash.style.display = 'none'; }, 600);
+      }, Math.max(0, 1200 - (Date.now() - shownAt)));
+    }
+    frame.addEventListener('load', hide);
+    frame.addEventListener('error', hide);
+    setTimeout(hide, 4000);
+  })();
 })();

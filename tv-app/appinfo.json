@@ -1,6 +1,6 @@
 {
   "id": "youtube.webos.rust",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "vendor": "Manuel Ribeiro",
   "type": "web",
   "main": "index.html",
@@ -8,5 +8,7 @@
   "icon": "icon.png",
   "largeIcon": "largeIcon.png",
   "iconColor": "#CC0000",
+  "bgColor": "#0f0f0f",
+  "splashBackground": "splash.png",
   "disableBackHistoryAPI": true
 }
