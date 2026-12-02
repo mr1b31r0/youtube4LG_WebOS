@@ -9,11 +9,33 @@
   <video id="video"></video>
 
   <div id="browse">
-    <form id="search-form">
-      <input id="query" type="text" placeholder="Search YouTube" autocomplete="off">
-    </form>
-    <div id="results"></div>
-    <p id="keys">OK = play or pause &nbsp; left / right = 10 s &nbsp; rewind / forward = 1 min &nbsp; Back = stop</p>
+    <div id="side">
+      <h1>YouTube Player</h1>
+      <div id="side-list"></div>
+    </div>
+    <div id="main">
+      <form id="search-form">
+        <input id="query" type="text" placeholder="Search YouTube" autocomplete="off">
+      </form>
+      <h2 id="heading"></h2>
+      <div id="rows"></div>
+    </div>
+    <p id="hint">OK: play &nbsp;&nbsp; Right: options &nbsp;&nbsp; Left: menu &nbsp;&nbsp; Back: back</p>
+  </div>
+
+  <div id="menu">
+    <div id="menu-box">
+      <h2 id="menu-title"></h2>
+      <input id="menu-input" type="text" autocomplete="off">
+      <div id="menu-list"></div>
+    </div>
+  </div>
+
+  <div id="osd">
+    <div id="osd-title"></div>
+    <div id="osd-bar"><div id="osd-fill"></div></div>
+    <div id="osd-time"></div>
+    <div id="osd-hint">OK: pause &nbsp;&nbsp; Left / right: 10 s &nbsp;&nbsp; Rewind / forward: 1 min &nbsp;&nbsp; Up / down: previous / next &nbsp;&nbsp; Back: stop</div>
   </div>
 
   <div id="status"></div>

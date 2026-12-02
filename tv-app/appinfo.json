@@ -1,6 +1,6 @@
 {
   "id": "youtube.webos.rust",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "vendor": "Manuel Ribeiro",
   "type": "web",
   "main": "index.html",

@@ -4,115 +4,251 @@
     OK: 13, LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40,
     PAUSE: 19, PLAY: 415, STOP: 413, REWIND: 412, FORWARD: 417, BACK: 461
   };
-  var ROWS_VISIBLE = 8;
+  var STORE_KEY = 'playlists';
+  var THUMBS_AROUND_FOCUS = 8;
 
-  var video = document.getElementById('video');
-  var browse = document.getElementById('browse');
-  var form = document.getElementById('search-form');
-  var query = document.getElementById('query');
-  var results = document.getElementById('results');
-  var statusBox = document.getElementById('status');
+  function el(id) { return document.getElementById(id); }
+  var video = el('video');
+  var browse = el('browse');
+  var sideList = el('side-list');
+  var form = el('search-form');
+  var query = el('query');
+  var heading = el('heading');
+  var rowsBox = el('rows');
+  var menu = el('menu');
+  var menuTitle = el('menu-title');
+  var menuInput = el('menu-input');
+  var menuList = el('menu-list');
+  var osd = el('osd');
+  var statusBox = el('status');
 
-  var videos = [{ id: 'aqz-KE-bpKQ', title: 'Test video: Big Buck Bunny', channel: 'Blender', length: '10:35' }];
-  var focused = 0;
-  var playing = false;
-  var title = '';
+  var playlists = loadPlaylists();   // [{ id, name, items: [{ id, title, channel, length }] }]
+  var searchResults = [{ id: 'aqz-KE-bpKQ', title: 'Test video: Big Buck Bunny', channel: 'Blender', length: '10:35' }];
+  var view = 'search';               // 'search' or a playlist id
+  var zone = 'main';                 // 'side' or 'main'
+  var sideItems = [];
+  var sideIndex = 0;
+  var mainItems = [];
+  var mainIndex = 0;                 // -1 is the search box
+  var menuItems = null;              // null while the menu is closed
+  var menuIndex = 0;                 // -1 is the menu's text box
+  var menuSave = null;
+  var queue = null;                  // { items, index } while the player is open
+  var playToken = 0;
   var statusTimer = null;
+  var osdTimer = null;
+  var osdNote = '';
 
-  function showStatus(text, sticky) {
+  // ---------- storage ----------
+
+  function loadPlaylists() {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; } catch (e) { return []; }
+  }
+
+  function savePlaylists() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(playlists));
+    } catch (e) {
+      toast('Could not save playlists on this TV', true);
+    }
+  }
+
+  function findPlaylist(id) {
+    for (var i = 0; i < playlists.length; i++) {
+      if (playlists[i].id === id) { return playlists[i]; }
+    }
+    return null;
+  }
+
+  // ---------- small helpers ----------
+
+  function trim(text) { return text.replace(/^\s+|\s+$/g, ''); }
+
+  function toast(text, sticky) {
     clearTimeout(statusTimer);
     statusBox.textContent = text;
     statusBox.style.display = 'block';
     if (!sticky) {
-      statusTimer = setTimeout(function () { statusBox.style.display = 'none'; }, 3000);
+      statusTimer = setTimeout(function () { statusBox.style.display = 'none'; }, 3500);
     }
   }
 
-  // focused === -1 means the search box has focus.
-  function setFocus(index) {
-    focused = Math.max(-1, Math.min(videos.length - 1, index));
-    if (focused === -1) { query.focus(); } else { query.blur(); }
-    for (var i = 0; i < results.children.length; i++) {
-      results.children[i].className = i === focused ? 'row focused' : 'row';
+  function div(className, text) {
+    var node = document.createElement('div');
+    node.className = className;
+    if (text !== undefined) { node.textContent = text; }
+    return node;
+  }
+
+  function clock(seconds) {
+    if (!isFinite(seconds)) { return '-:--'; }
+    var s = Math.floor(seconds);
+    var two = function (n) { return (n < 10 ? '0' : '') + n; };
+    var hours = Math.floor(s / 3600);
+    return (hours ? hours + ':' + two(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ':' + two(s % 60);
+  }
+
+  function keepVisible(box, node) {
+    var top = node.offsetTop;
+    if (top < box.scrollTop) {
+      box.scrollTop = top;
+    } else if (top + node.offsetHeight > box.scrollTop + box.clientHeight) {
+      box.scrollTop = top + node.offsetHeight - box.clientHeight;
     }
-    var first = Math.max(0, focused - ROWS_VISIBLE + 1);
-    results.scrollTop = results.children.length ? results.children[first].offsetTop - results.offsetTop : 0;
   }
 
-  function addRow(item, index) {
-    var row = document.createElement('div');
-    var name = document.createElement('div');
-    var meta = document.createElement('div');
-    name.className = 'title';
-    name.textContent = item.title;
-    meta.className = 'meta';
-    meta.textContent = item.length + (item.channel ? '  -  ' + item.channel : '');
-    row.appendChild(name);
-    row.appendChild(meta);
-    row.addEventListener('mouseover', function () { setFocus(index); });
-    row.addEventListener('click', function () { play(item); });
-    results.appendChild(row);
-  }
+  // ---------- browse screen ----------
 
-  function renderResults(keepTyping) {
-    results.innerHTML = '';
-    for (var i = 0; i < videos.length; i++) { addRow(videos[i], i); }
-    setFocus(videos.length && !keepTyping ? 0 : -1);
-  }
-
-  function stop() {
-    playing = false;
-    window.Stream.stop();
-    browse.style.display = 'block';
-  }
-
-  function play(item) {
-    showStatus('Finding stream: ' + item.title, true);
-    window.YouTube.resolve(item.id, function (error, stream) {
-      if (error) { showStatus('Cannot play: ' + error, true); return; }
-      title = stream.title;
-      playing = true;
-      browse.style.display = 'none';
-      query.blur();
-      showStatus('Loading ' + stream.video.qualityLabel + ': ' + title, true);
-      window.Stream.start(video, stream, window.YouTube.getBytes, function (message) {
-        playing = false;
-        browse.style.display = 'block';
-        showStatus('Playback stopped: ' + message, true);
-      });
+  function buildSide() {
+    sideItems = [{ label: 'Search', view: 'search' }];
+    for (var i = 0; i < playlists.length; i++) {
+      sideItems.push({ label: playlists[i].name + ' (' + playlists[i].items.length + ')', view: playlists[i].id });
+    }
+    sideItems.push({ label: '+ New playlist', run: function () { newPlaylist(null); } });
+    sideList.innerHTML = '';
+    sideItems.forEach(function (item, index) {
+      var node = div('side-item', item.label);
+      node.addEventListener('mouseover', function () { if (!menuItems) { focusSide(index); } });
+      node.addEventListener('click', function () { focusSide(index); activateSide(); });
+      sideList.appendChild(node);
     });
   }
 
-  function seek(seconds) {
-    video.currentTime = Math.max(0, video.currentTime + seconds);
-    showStatus((seconds > 0 ? '+' : '') + seconds + ' s');
+  function videoRow(item) {
+    var row = div('row');
+    var thumb = document.createElement('img');
+    thumb.className = 'thumb';
+    thumb.setAttribute('data-src', 'https://i.ytimg.com/vi/' + item.video.id + '/mqdefault.jpg');
+    row.appendChild(thumb);
+    row.appendChild(div('title', item.video.title));
+    row.appendChild(div('meta', item.video.length + (item.video.channel ? '  -  ' + item.video.channel : '')));
+    return row;
   }
 
-  video.addEventListener('playing', function () { showStatus(title); });
-  video.addEventListener('waiting', function () { if (playing) { showStatus('Buffering...', true); } });
-  video.addEventListener('ended', function () { stop(); showStatus('Finished: ' + title); });
-  video.addEventListener('error', function () {
-    if (!playing) { return; }
-    var code = video.error ? video.error.code : '?';
-    stop();
-    showStatus('Playback error (code ' + code + '): ' + title, true);
-  });
+  function buildMain() {
+    var playlist = findPlaylist(view);
+    mainItems = [];
+    if (!playlist) {
+      view = 'search';
+      form.style.display = 'block';
+      heading.style.display = 'none';
+      searchResults.forEach(function (found) { mainItems.push({ video: found }); });
+    } else {
+      form.style.display = 'none';
+      heading.style.display = 'block';
+      heading.textContent = playlist.name;
+      if (playlist.items.length) {
+        mainItems.push({ label: 'Play all (' + playlist.items.length + ' videos)', run: function () { startQueue(playlist.items, 0); } });
+        mainItems.push({ label: 'Shuffle play', run: function () { startQueue(shuffled(playlist.items), 0); } });
+      } else {
+        mainItems.push({ note: 'This playlist is empty. Go to Search, focus a video and press Right to add it.' });
+      }
+      mainItems.push({ label: 'Rename or delete this playlist', run: function () { playlistMenu(playlist); } });
+      playlist.items.forEach(function (saved, position) { mainItems.push({ video: saved, playlist: playlist, position: position }); });
+    }
+    rowsBox.innerHTML = '';
+    rowsBox.scrollTop = 0;
+    mainItems.forEach(function (item, index) {
+      var row = item.video ? videoRow(item) : div(item.note ? 'row action note' : 'row action', item.note || item.label);
+      row.addEventListener('mouseover', function () { if (!menuItems) { focusMain(index); } });
+      row.addEventListener('click', function () { focusMain(index); activateMain(); });
+      rowsBox.appendChild(row);
+    });
+    mainIndex = Math.min(mainIndex, mainItems.length - 1);
+  }
+
+  function paint() {
+    var i;
+    for (i = 0; i < sideList.children.length; i++) {
+      sideList.children[i].className = 'side-item' +
+        (sideItems[i].view === view ? ' current' : '') +
+        (zone === 'side' && i === sideIndex ? ' focused' : '');
+    }
+    for (i = 0; i < rowsBox.children.length; i++) {
+      var row = rowsBox.children[i];
+      var isFocused = zone === 'main' && i === mainIndex;
+      row.className = row.className.replace(' focused', '') + (isFocused ? ' focused' : '');
+      if (isFocused) { keepVisible(rowsBox, row); }
+      var thumb = row.firstChild;
+      if (thumb && thumb.tagName === 'IMG' && !thumb.src && Math.abs(i - Math.max(mainIndex, 0)) <= THUMBS_AROUND_FOCUS) {
+        thumb.src = thumb.getAttribute('data-src');
+      }
+    }
+    for (i = 0; menuItems && i < menuList.children.length; i++) {
+      menuList.children[i].className = 'menu-item' + (i === menuIndex ? ' focused' : '');
+    }
+    var wantsQuery = !queue && !menuItems && zone === 'main' && mainIndex === -1;
+    var wantsMenuInput = !!menuItems && menuIndex === -1;
+    if (wantsQuery) { query.focus(); } else { query.blur(); }
+    if (wantsMenuInput) { menuInput.focus(); } else { menuInput.blur(); }
+  }
+
+  function focusSide(index) {
+    zone = 'side';
+    sideIndex = Math.max(0, Math.min(sideItems.length - 1, index));
+    var target = sideItems[sideIndex].view;
+    if (target && target !== view) {
+      view = target;
+      mainIndex = 0;
+      buildMain();
+    }
+    paint();
+  }
+
+  function focusMain(index) {
+    zone = 'main';
+    var lowest = view === 'search' ? -1 : 0;
+    mainIndex = Math.max(lowest, Math.min(mainItems.length - 1, index));
+    paint();
+  }
+
+  function activateSide() {
+    var item = sideItems[sideIndex];
+    if (item.run) { item.run(); } else { focusMain(0); }
+  }
+
+  function activateMain() {
+    var item = mainItems[mainIndex];
+    if (mainIndex === -1 || !item) { return runSearch(); }
+    if (item.run) { return item.run(); }
+    if (!item.video) { return; }
+    if (item.playlist) { startQueue(item.playlist.items, item.position); } else { startQueue([item.video], 0); }
+  }
+
+  function refresh() {
+    buildSide();
+    buildMain();
+    if (zone !== 'side') {
+      for (var i = 0; i < sideItems.length; i++) {
+        if (sideItems[i].view === view) { sideIndex = i; }
+      }
+    }
+    sideIndex = Math.min(sideIndex, sideItems.length - 1);
+    paint();
+  }
+
+  // ---------- search ----------
 
   var lastSearch = '';
   var searchTimer = null;
 
   function runSearch() {
     clearTimeout(searchTimer);
-    var text = query.value.replace(/^\s+|\s+$/g, '');
+    var text = trim(query.value);
     if (!text || text === lastSearch) { return; }
     lastSearch = text;
-    showStatus('Searching: ' + text, true);
+    toast('Searching: ' + text, true);
     window.YouTube.search(text, function (error, found) {
-      if (error) { lastSearch = ''; showStatus('Search failed: ' + error, true); return; }
+      if (error) { lastSearch = ''; toast('Search failed: ' + error, true); return; }
       if (text !== lastSearch) { return; }
-      videos = found;
-      renderResults(document.activeElement === query);
-      showStatus(found.length + ' results - press down to choose');
+      searchResults = found;
+      if (view === 'search') {
+        var typing = document.activeElement === query;
+        buildMain();
+        mainIndex = typing || !found.length ? -1 : 0;
+        paint();
+      }
+      toast(found.length + ' results - press down to choose');
     });
   }
 
@@ -123,15 +259,243 @@
     clearTimeout(searchTimer);
     searchTimer = setTimeout(runSearch, 1500);
   });
+  query.addEventListener('click', function () { focusMain(-1); });
+
+  // ---------- menus ----------
+
+  // items: [{ label, run }]; onSave, when given, adds a text box above the items.
+  function openMenu(title, items, inputValue, onSave) {
+    menuItems = items;
+    menuSave = onSave || null;
+    menuTitle.textContent = title;
+    menuInput.style.display = onSave ? 'block' : 'none';
+    menuInput.value = onSave ? inputValue : '';
+    menuList.innerHTML = '';
+    items.forEach(function (item, index) {
+      var node = div('menu-item', item.label);
+      node.addEventListener('mouseover', function () { menuIndex = index; paint(); });
+      node.addEventListener('click', function () { menuIndex = index; item.run(); });
+      menuList.appendChild(node);
+    });
+    menuIndex = onSave ? -1 : 0;
+    menu.style.display = 'block';
+    paint();
+  }
+
+  function closeMenu() {
+    menuItems = null;
+    menu.style.display = 'none';
+    paint();
+  }
+
+  function askName(title, initial, onSave) {
+    function save() {
+      var name = trim(menuInput.value) || initial;
+      closeMenu();
+      onSave(name);
+    }
+    openMenu(title, [{ label: 'Save', run: save }, { label: 'Cancel', run: closeMenu }], initial, save);
+  }
+
+  function newPlaylist(firstVideo) {
+    askName('New playlist', 'Playlist ' + (playlists.length + 1), function (name) {
+      var playlist = { id: 'p' + new Date().getTime(), name: name, items: [] };
+      playlists.push(playlist);
+      if (firstVideo) {
+        addTo(playlist, firstVideo);
+      } else {
+        savePlaylists();
+        view = playlist.id;
+        zone = 'main';
+        mainIndex = 0;
+        refresh();
+      }
+    });
+  }
+
+  function addTo(playlist, found) {
+    for (var i = 0; i < playlist.items.length; i++) {
+      if (playlist.items[i].id === found.id) { toast('Already in ' + playlist.name); return; }
+    }
+    playlist.items.push({ id: found.id, title: found.title, channel: found.channel, length: found.length });
+    savePlaylists();
+    refresh();
+    toast('Added to ' + playlist.name);
+  }
+
+  function move(item, by) {
+    var items = item.playlist.items;
+    var to = item.position + by;
+    if (to < 0 || to >= items.length) { return; }
+    items.splice(to, 0, items.splice(item.position, 1)[0]);
+    savePlaylists();
+    mainIndex += by;
+    refresh();
+  }
+
+  function videoMenu(item) {
+    var options = [{ label: 'Play', run: function () { closeMenu(); activateMain(); } }];
+    function option(label, run) {
+      options.push({ label: label, run: function () { closeMenu(); run(); } });
+    }
+    if (item.playlist) {
+      option('Move up', function () { move(item, -1); });
+      option('Move down', function () { move(item, 1); });
+      option('Remove from ' + item.playlist.name, function () {
+        item.playlist.items.splice(item.position, 1);
+        savePlaylists();
+        refresh();
+      });
+    } else {
+      playlists.forEach(function (playlist) {
+        option('Add to ' + playlist.name, function () { addTo(playlist, item.video); });
+      });
+      options.push({ label: 'Add to a new playlist', run: function () { newPlaylist(item.video); } });
+    }
+    openMenu(item.video.title, options);
+  }
+
+  function playlistMenu(playlist) {
+    openMenu(playlist.name, [
+      { label: 'Rename', run: function () {
+        askName('Rename playlist', playlist.name, function (name) {
+          playlist.name = name;
+          savePlaylists();
+          refresh();
+        });
+      } },
+      { label: 'Delete playlist', run: function () {
+        openMenu('Delete "' + playlist.name + '" and its ' + playlist.items.length + ' videos?', [
+          { label: 'Cancel', run: closeMenu },
+          { label: 'Delete', run: function () {
+            closeMenu();
+            playlists.splice(playlists.indexOf(playlist), 1);
+            savePlaylists();
+            view = 'search';
+            zone = 'side';
+            sideIndex = 0;
+            refresh();
+          } }
+        ]);
+      } },
+      { label: 'Cancel', run: closeMenu }
+    ]);
+  }
+
+  // ---------- player ----------
+
+  function shuffled(items) {
+    var copy = items.slice();
+    for (var i = copy.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var held = copy[i];
+      copy[i] = copy[j];
+      copy[j] = held;
+    }
+    return copy;
+  }
+
+  function updateOsd() {
+    if (!queue) { return; }
+    var item = queue.items[queue.index];
+    var position = queue.items.length > 1 ? (queue.index + 1) + '/' + queue.items.length + '   ' : '';
+    el('osd-title').textContent = position + item.title;
+    el('osd-time').textContent = clock(video.currentTime) + ' / ' + clock(video.duration) + (osdNote ? '     ' + osdNote : '');
+    el('osd-fill').style.width = (video.duration ? Math.min(100, 100 * video.currentTime / video.duration) : 0) + '%';
+  }
+
+  function showOsd(note, sticky) {
+    osdNote = note;
+    osd.style.display = 'block';
+    updateOsd();
+    clearTimeout(osdTimer);
+    if (!sticky) {
+      osdTimer = setTimeout(function () { osd.style.display = 'none'; }, 4000);
+    }
+  }
+
+  setInterval(function () {
+    if (osd.style.display === 'block') { updateOsd(); }
+  }, 1000);
+
+  function startQueue(items, index) {
+    queue = { items: items.slice(), index: index };
+    browse.style.display = 'none';
+    statusBox.style.display = 'none';
+    paint();
+    playCurrent();
+  }
+
+  function playCurrent() {
+    var token = ++playToken;
+    var item = queue.items[queue.index];
+    window.Stream.stop();
+    showOsd('Finding stream...', true);
+    window.YouTube.resolve(item.id, function (error, stream) {
+      if (token !== playToken) { return; }
+      if (error) { return itemFailed(token, error); }
+      showOsd('Loading ' + stream.video.qualityLabel + '...', true);
+      window.Stream.start(video, stream, window.YouTube.getBytes, function (message) { itemFailed(token, message); });
+    });
+  }
+
+  function itemFailed(token, message) {
+    if (token !== playToken) { return; }
+    var item = queue.items[queue.index];
+    window.Stream.stop();
+    if (queue.index < queue.items.length - 1) {
+      toast('Skipping "' + item.title + '": ' + message);
+      queue.index++;
+      var waitToken = ++playToken;
+      setTimeout(function () { if (waitToken === playToken) { playCurrent(); } }, 2500);
+    } else {
+      closePlayer();
+      toast('Cannot play "' + item.title + '": ' + message, true);
+    }
+  }
+
+  function step(by) {
+    var to = queue.index + by;
+    if (to < 0 || to >= queue.items.length) { return false; }
+    queue.index = to;
+    playCurrent();
+    return true;
+  }
+
+  function closePlayer() {
+    playToken++;
+    queue = null;
+    window.Stream.stop();
+    clearTimeout(osdTimer);
+    osd.style.display = 'none';
+    browse.style.display = 'block';
+    paint();
+  }
+
+  function seek(seconds) {
+    var last = isFinite(video.duration) ? video.duration - 1 : video.currentTime + seconds;
+    video.currentTime = Math.max(0, Math.min(last, video.currentTime + seconds));
+    showOsd((seconds > 0 ? '+' : '') + seconds + ' s');
+  }
+
+  video.addEventListener('playing', function () { if (queue) { showOsd(''); } });
+  video.addEventListener('waiting', function () { if (queue) { showOsd('Buffering...', true); } });
+  video.addEventListener('ended', function () { if (queue && !step(1)) { closePlayer(); } });
+  video.addEventListener('error', function () {
+    if (queue && video.error) { itemFailed(playToken, 'playback error code ' + video.error.code); }
+  });
+
+  // ---------- remote control ----------
 
   function playerKey(key) {
     if (key === KEY.OK) {
-      if (video.paused) { video.play(); } else { video.pause(); showStatus('Paused', true); }
+      if (video.paused) { video.play(); showOsd(''); } else { video.pause(); showOsd('Paused', true); }
     } else if (key === KEY.PLAY) {
       video.play();
+      showOsd('');
     } else if (key === KEY.PAUSE) {
       video.pause();
-      showStatus('Paused', true);
+      showOsd('Paused', true);
     } else if (key === KEY.LEFT) {
       seek(-10);
     } else if (key === KEY.RIGHT) {
@@ -140,25 +504,57 @@
       seek(-60);
     } else if (key === KEY.FORWARD) {
       seek(60);
+    } else if (key === KEY.DOWN) {
+      if (!step(1)) { showOsd('Last video'); }
+    } else if (key === KEY.UP) {
+      if (!step(-1)) { showOsd('First video'); }
     } else if (key === KEY.STOP || key === KEY.BACK) {
-      stop();
+      closePlayer();
     } else {
       return false;
     }
     return true;
   }
 
-  function browseKey(key) {
+  function menuKey(key) {
+    var typing = menuIndex === -1;
     if (key === KEY.DOWN) {
-      setFocus(focused + 1);
+      menuIndex = Math.min(menuItems.length - 1, menuIndex + 1);
     } else if (key === KEY.UP) {
-      setFocus(focused - 1);
-    } else if (key === KEY.OK && focused >= 0) {
-      play(videos[focused]);
+      menuIndex = Math.max(menuSave ? -1 : 0, menuIndex - 1);
     } else if (key === KEY.OK) {
-      runSearch();
-    } else if (key === KEY.BACK) {
-      if (window.PalmSystem && window.PalmSystem.platformBack) { window.PalmSystem.platformBack(); }
+      if (typing) { menuSave(); } else { menuItems[menuIndex].run(); }
+      return true;
+    } else if (key === KEY.BACK || (key === KEY.LEFT && !typing)) {
+      closeMenu();
+      return true;
+    } else {
+      return !typing;   // swallow stray keys unless they belong to the text box
+    }
+    paint();
+    return true;
+  }
+
+  function browseKey(key) {
+    var typing = zone === 'main' && mainIndex === -1;
+    if (zone === 'side') {
+      if (key === KEY.DOWN) { focusSide(sideIndex + 1); }
+      else if (key === KEY.UP) { focusSide(sideIndex - 1); }
+      else if (key === KEY.OK || key === KEY.RIGHT) { activateSide(); }
+      else if (key === KEY.BACK) { if (window.PalmSystem && window.PalmSystem.platformBack) { window.PalmSystem.platformBack(); } }
+      else { return false; }
+      return true;
+    }
+    if (key === KEY.DOWN) {
+      focusMain(mainIndex + 1);
+    } else if (key === KEY.UP) {
+      focusMain(mainIndex - 1);
+    } else if (key === KEY.OK) {
+      activateMain();
+    } else if (key === KEY.RIGHT && !typing) {
+      if (mainItems[mainIndex] && mainItems[mainIndex].video) { videoMenu(mainItems[mainIndex]); }
+    } else if (key === KEY.BACK || (key === KEY.LEFT && (!typing || query.selectionStart === 0))) {
+      focusSide(sideIndex);
     } else {
       return false;
     }
@@ -166,9 +562,10 @@
   }
 
   document.addEventListener('keydown', function (event) {
-    var handled = playing ? playerKey(event.keyCode) : browseKey(event.keyCode);
+    var key = event.keyCode;
+    var handled = queue ? playerKey(key) : menuItems ? menuKey(key) : browseKey(key);
     if (handled) { event.preventDefault(); }
   });
 
-  renderResults();
+  refresh();
 })();

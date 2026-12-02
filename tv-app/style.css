@@ -5,8 +5,12 @@ html, body {
   background: #000;
   color: #eee;
   font-family: sans-serif;
-  font-size: 1.7vw;
+  font-size: 1.6vw;
   overflow: hidden;
+}
+
+h1, h2, p {
+  margin: 0;
 }
 
 #video {
@@ -18,81 +22,250 @@ html, body {
   background: #000;
 }
 
+#yt-frame {
+  display: none;
+}
+
+/* Browse screen */
+
 #browse {
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
-  background: #111;
-  padding: 4vh 5vw;
+  background: #0f0f0f;
+}
+
+#side {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 24vw;
+  height: 100%;
+  background: #181818;
+  padding: 4vh 1.5vw;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+#side h1 {
+  font-size: 1.9vw;
+  color: #f33;
+  padding: 0 1vw 3vh;
+}
+
+.side-item {
+  padding: 1.6vh 1vw;
+  border-radius: 0.5vw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #bbb;
+}
+
+.side-item.current {
+  color: #fff;
+  font-weight: bold;
+}
+
+.side-item.focused {
+  background: #c00;
+  color: #fff;
+}
+
+#main {
+  position: absolute;
+  top: 0;
+  left: 24vw;
+  width: 76vw;
+  height: 100%;
+  padding: 4vh 3vw 0;
   box-sizing: border-box;
 }
 
-#query {
+#query, #menu-input {
   width: 100%;
   box-sizing: border-box;
-  font-size: 2.2vw;
-  padding: 1.5vh 1.5vw;
-  border: 0.3vw solid #333;
-  border-radius: 0.6vw;
+  font-size: 2vw;
+  padding: 1.4vh 1.2vw;
+  border: 0.25vw solid #333;
+  border-radius: 0.5vw;
   background: #222;
   color: #fff;
 }
 
-#query:focus {
+#query:focus, #menu-input:focus {
   border-color: #fff;
   outline: none;
 }
 
-#results {
-  margin-top: 3vh;
-  height: 72vh;
+#heading {
+  font-size: 2.4vw;
+  padding-bottom: 1vh;
+}
+
+#rows {
+  position: relative;
+  margin-top: 2vh;
+  height: 78vh;
   overflow: hidden;
 }
 
 .row {
-  height: 9vh;
-  padding: 1vh 1.5vw;
+  height: 13vh;
+  padding: 1vh 1vw;
   box-sizing: border-box;
-  border-radius: 0.6vw;
-  white-space: nowrap;
+  border-radius: 0.5vw;
   overflow: hidden;
+  white-space: nowrap;
 }
 
 .row.focused {
   background: #c00;
 }
 
+.row .thumb {
+  float: left;
+  width: 19.5vh;
+  height: 11vh;
+  margin-right: 1.5vw;
+  border-radius: 0.3vw;
+  background: #222;
+}
+
 .row .title {
+  padding-top: 1.6vh;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .row .meta {
-  font-size: 1.2vw;
-  color: #bbb;
+  padding-top: 0.6vh;
+  font-size: 1.15vw;
+  color: #aaa;
 }
 
-#keys {
+.row.focused .meta {
+  color: #fdd;
+}
+
+.row.action {
+  height: 7vh;
+  line-height: 5vh;
+  color: #ddd;
+}
+
+.row.note {
+  color: #888;
+}
+
+#hint {
   position: absolute;
-  bottom: 2vh;
-  left: 5vw;
-  margin: 0;
-  font-size: 1.2vw;
-  color: #777;
+  bottom: 1.5vh;
+  left: 27vw;
+  font-size: 1.1vw;
+  color: #666;
+}
+
+/* Options menu */
+
+#menu {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.7);
+  display: none;
+}
+
+#menu-box {
+  position: absolute;
+  top: 14vh;
+  left: 30vw;
+  width: 40vw;
+  max-height: 72vh;
+  overflow: hidden;
+  padding: 3vh 2vw;
+  box-sizing: border-box;
+  border-radius: 0.8vw;
+  background: #222;
+}
+
+#menu-title {
+  font-size: 1.7vw;
+  padding: 0 1vw 2vh;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#menu-input {
+  margin-bottom: 2vh;
+  background: #111;
+}
+
+.menu-item {
+  padding: 1.5vh 1vw;
+  border-radius: 0.5vw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-item.focused {
+  background: #c00;
+}
+
+/* Playback overlay */
+
+#osd {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  padding: 8vh 4vw 3vh;
+  box-sizing: border-box;
+  background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.9));
+  display: none;
+}
+
+#osd-title {
+  font-size: 2vw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#osd-bar {
+  margin: 1.5vh 0 1vh;
+  height: 0.8vh;
+  border-radius: 0.4vh;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+#osd-fill {
+  width: 0;
+  height: 100%;
+  border-radius: 0.4vh;
+  background: #e00;
+}
+
+#osd-hint {
+  padding-top: 1vh;
+  font-size: 1.1vw;
+  color: #999;
 }
 
 #status {
   position: absolute;
-  left: 3vw;
-  bottom: 6vh;
+  right: 3vw;
+  top: 4vh;
+  max-width: 60vw;
   padding: 1.2vh 1.5vw;
   border-radius: 0.6vw;
-  background: rgba(0, 0, 0, 0.8);
-  display: none;
-}
-
-#yt-frame {
+  background: rgba(0, 0, 0, 0.85);
+  border: 0.15vw solid #444;
   display: none;
 }
