@@ -54,17 +54,15 @@
     results.appendChild(row);
   }
 
-  function renderResults() {
+  function renderResults(keepTyping) {
     results.innerHTML = '';
     for (var i = 0; i < videos.length; i++) { addRow(videos[i], i); }
-    setFocus(videos.length ? 0 : -1);
+    setFocus(videos.length && !keepTyping ? 0 : -1);
   }
 
   function stop() {
     playing = false;
-    video.pause();
-    while (video.firstChild) { video.removeChild(video.firstChild); }
-    video.load();
+    window.Stream.stop();
     browse.style.display = 'block';
   }
 
@@ -76,13 +74,12 @@
       playing = true;
       browse.style.display = 'none';
       query.blur();
-      var source = document.createElement('source');
-      source.src = stream.hls;
-      source.type = 'application/x-mpegURL';
-      video.appendChild(source);
-      video.load();
-      video.play();
-      showStatus('Loading: ' + title, true);
+      showStatus('Loading ' + stream.video.qualityLabel + ': ' + title, true);
+      window.Stream.start(video, stream, window.YouTube.getBytes, function (message) {
+        playing = false;
+        browse.style.display = 'block';
+        showStatus('Playback stopped: ' + message, true);
+      });
     });
   }
 
@@ -96,22 +93,35 @@
   video.addEventListener('ended', function () { stop(); showStatus('Finished: ' + title); });
   video.addEventListener('error', function () {
     if (!playing) { return; }
-    var code = video.error ? video.error.code : 'stream rejected';
+    var code = video.error ? video.error.code : '?';
     stop();
-    showStatus('Playback error (' + code + '): ' + title, true);
-  }, true);
+    showStatus('Playback error (code ' + code + '): ' + title, true);
+  });
 
-  form.addEventListener('submit', function (event) {
-    event.preventDefault();
+  var lastSearch = '';
+  var searchTimer = null;
+
+  function runSearch() {
+    clearTimeout(searchTimer);
     var text = query.value.replace(/^\s+|\s+$/g, '');
-    if (!text) { return; }
-    showStatus('Searching...', true);
+    if (!text || text === lastSearch) { return; }
+    lastSearch = text;
+    showStatus('Searching: ' + text, true);
     window.YouTube.search(text, function (error, found) {
-      if (error) { showStatus('Search failed: ' + error, true); return; }
+      if (error) { lastSearch = ''; showStatus('Search failed: ' + error, true); return; }
+      if (text !== lastSearch) { return; }
       videos = found;
-      renderResults();
-      showStatus(found.length + ' results');
+      renderResults(document.activeElement === query);
+      showStatus(found.length + ' results - press down to choose');
     });
+  }
+
+  // The TV keyboard's Enter does not reliably submit the form, so also search once typing pauses.
+  form.addEventListener('submit', function (event) { event.preventDefault(); runSearch(); });
+  query.addEventListener('change', runSearch);
+  query.addEventListener('input', function () {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(runSearch, 1500);
   });
 
   function playerKey(key) {
@@ -145,6 +155,8 @@
       setFocus(focused - 1);
     } else if (key === KEY.OK && focused >= 0) {
       play(videos[focused]);
+    } else if (key === KEY.OK) {
+      runSearch();
     } else if (key === KEY.BACK) {
       if (window.PalmSystem && window.PalmSystem.platformBack) { window.PalmSystem.platformBack(); }
     } else {

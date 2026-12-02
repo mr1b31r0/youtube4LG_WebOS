@@ -1,7 +1,7 @@
 // Talks to YouTube directly from the TV. ES5 only.
 (function () {
   var API = 'https://www.youtube.com/youtubei/v1/';
-  // The only client identity that returns an HLS manifest to a plain request.
+  // A client identity that gets direct stream URLs from a plain request.
   var PLAYER_CLIENT = {
     clientName: 'VISIONOS', clientVersion: '1.02', deviceMake: 'Apple', deviceModel: 'RealityDevice17,1',
     osName: 'visionOS', osVersion: '26.5.23O471', hl: 'en'
@@ -32,25 +32,45 @@
     }
   }
 
+  function whenReady(run) {
+    if (frameReady) { run(); } else { waiting.push(run); }
+  }
+
   function post(endpoint, body, onDone) {
-    if (!frameReady) {
-      waiting.push(function () { post(endpoint, body, onDone); });
-      return;
-    }
-    var request = newRequest();
-    var xhr = request.xhr;
-    var via = ' (' + request.via + ')';
-    xhr.open('POST', API + endpoint + '?prettyPrint=false');
-    xhr.setRequestHeader('Content-Type', 'application/json');
-    xhr.timeout = 20000;
-    xhr.onload = function () {
-      var json = null;
-      try { json = JSON.parse(xhr.responseText); } catch (e) {}
-      if (json) { onDone(null, json); } else { onDone('YouTube answered HTTP ' + xhr.status + via); }
-    };
-    xhr.onerror = function () { onDone('request blocked or no network' + via); };
-    xhr.ontimeout = function () { onDone('YouTube did not answer in time' + via); };
-    xhr.send(JSON.stringify(body));
+    whenReady(function () {
+      var request = newRequest();
+      var xhr = request.xhr;
+      var via = ' (' + request.via + ')';
+      xhr.open('POST', API + endpoint + '?prettyPrint=false');
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.timeout = 20000;
+      xhr.onload = function () {
+        var json = null;
+        try { json = JSON.parse(xhr.responseText); } catch (e) {}
+        if (json) { onDone(null, json); } else { onDone('YouTube answered HTTP ' + xhr.status + via); }
+      };
+      xhr.onerror = function () { onDone('request blocked or no network' + via); };
+      xhr.ontimeout = function () { onDone('YouTube did not answer in time' + via); };
+      xhr.send(JSON.stringify(body));
+    });
+  }
+
+  // onDone(error, ArrayBuffer)
+  function getBytes(url, onDone) {
+    whenReady(function () {
+      var request = newRequest();
+      var xhr = request.xhr;
+      var via = ' (' + request.via + ')';
+      xhr.open('GET', url);
+      xhr.responseType = 'arraybuffer';
+      xhr.timeout = 30000;
+      xhr.onload = function () {
+        if (xhr.status === 200 || xhr.status === 206) { onDone(null, xhr.response); } else { onDone('media server answered HTTP ' + xhr.status + via); }
+      };
+      xhr.onerror = function () { onDone('media download blocked or no network' + via); };
+      xhr.ontimeout = function () { onDone('media download timed out' + via); };
+      xhr.send();
+    });
   }
 
   function playerRequest(id, onDone) {
@@ -60,26 +80,50 @@
     post('player', { videoId: id, contentCheckOk: true, racyCheckOk: true, context: { client: client } }, onDone);
   }
 
-  function hlsOf(json) {
-    return json.streamingData && json.streamingData.hlsManifestUrl;
+  function canPlay(format) {
+    var Source = window.MediaSource || window.WebKitMediaSource;
+    return !!format.url && !!format.indexRange && !!format.initRange &&
+      (!Source || !Source.isTypeSupported || Source.isTypeSupported(format.mimeType));
   }
 
-  // onDone(error, { title, hls })
+  // Best H.264 video up to 1080p and the default AAC audio track.
+  function pickFormats(json) {
+    var formats = (json.streamingData && json.streamingData.adaptiveFormats) || [];
+    var video = null;
+    var audio = null;
+    for (var i = 0; i < formats.length; i++) {
+      var format = formats[i];
+      if (!canPlay(format)) { continue; }
+      if (format.mimeType.indexOf('video/mp4; codecs="avc1') === 0 && format.height <= 1080) {
+        if (!video || format.height > video.height || (format.height === video.height && format.bitrate > video.bitrate)) { video = format; }
+      } else if (format.mimeType.indexOf('audio/mp4; codecs="mp4a.40.2') === 0 && !format.isDrc) {
+        var isDefault = !format.audioTrack || format.audioTrack.audioIsDefault;
+        if (isDefault && (!audio || format.bitrate > audio.bitrate)) { audio = format; }
+      }
+    }
+    return video && audio ? { video: video, audio: audio } : null;
+  }
+
+  // onDone(error, { title, seconds, video, audio })
   function resolve(id, onDone) {
     function finish(error, json) {
       if (error) { return onDone(error); }
-      if (!hlsOf(json)) {
+      var picked = pickFormats(json);
+      if (!picked) {
         var status = json.playabilityStatus || {};
-        return onDone(status.reason || status.status || 'no stream returned');
+        return onDone(status.reason || (status.status === 'OK' ? 'no H.264 stream offered' : status.status) || 'no stream returned');
       }
-      onDone(null, { title: json.videoDetails ? json.videoDetails.title : id, hls: hlsOf(json) });
+      var details = json.videoDetails || {};
+      picked.title = details.title || id;
+      picked.seconds = Number(details.lengthSeconds) || Number(picked.video.approxDurationMs) / 1000;
+      onDone(null, picked);
     }
 
     playerRequest(id, function (error, json) {
       if (error) { return onDone(error); }
       var issued = json.responseContext && json.responseContext.visitorData;
       // Without a visitor token YouTube refuses but hands one out; retry once with it.
-      if (!hlsOf(json) && issued && issued !== visitorData) {
+      if (!pickFormats(json) && issued && issued !== visitorData) {
         visitorData = issued;
         return playerRequest(id, finish);
       }
@@ -112,5 +156,5 @@
     });
   }
 
-  window.YouTube = { resolve: resolve, search: search };
+  window.YouTube = { resolve: resolve, search: search, getBytes: getBytes };
 })();
