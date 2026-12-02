@@ -108,7 +108,7 @@
     sideList.innerHTML = '';
     sideItems.forEach(function (item, index) {
       var node = div('side-item', item.label);
-      node.addEventListener('mouseover', function () { if (!menuItems) { focusSide(index); } });
+      node.addEventListener('mouseover', function () { if (!menuItems && !isTyping()) { focusSide(index); } });
       node.addEventListener('click', function () { focusSide(index); activateSide(); });
       sideList.appendChild(node);
     });
@@ -150,11 +150,17 @@
     rowsBox.scrollTop = 0;
     mainItems.forEach(function (item, index) {
       var row = item.video ? videoRow(item) : div(item.note ? 'row action note' : 'row action', item.note || item.label);
-      row.addEventListener('mouseover', function () { if (!menuItems) { focusMain(index); } });
+      row.addEventListener('mouseover', function () { if (!menuItems && !isTyping()) { focusMain(index); } });
       row.addEventListener('click', function () { focusMain(index); activateMain(); });
       rowsBox.appendChild(row);
     });
     mainIndex = Math.min(mainIndex, mainItems.length - 1);
+  }
+
+  // While a text box has focus the on-screen keyboard is open. The pointer crosses the lists on its
+  // way to the keyboard, and letting that hover move the focus would blur the box and close the keyboard.
+  function isTyping() {
+    return document.activeElement === query || document.activeElement === menuInput;
   }
 
   function paint() {
@@ -179,8 +185,14 @@
     }
     var wantsQuery = !queue && !menuItems && zone === 'main' && mainIndex === -1;
     var wantsMenuInput = !!menuItems && menuIndex === -1;
-    if (wantsQuery) { query.focus(); } else { query.blur(); }
-    if (wantsMenuInput) { menuInput.focus(); } else { menuInput.blur(); }
+    setFocus(query, wantsQuery);
+    setFocus(menuInput, wantsMenuInput);
+  }
+
+  // Only touch focus when it actually changes: refocusing a box resets the TV keyboard's editing state.
+  function setFocus(input, wanted) {
+    var has = document.activeElement === input;
+    if (wanted && !has) { input.focus(); } else if (!wanted && has) { input.blur(); }
   }
 
   function focusSide(index) {
@@ -273,7 +285,7 @@
     menuList.innerHTML = '';
     items.forEach(function (item, index) {
       var node = div('menu-item', item.label);
-      node.addEventListener('mouseover', function () { menuIndex = index; paint(); });
+      node.addEventListener('mouseover', function () { if (!isTyping()) { menuIndex = index; paint(); } });
       node.addEventListener('click', function () { menuIndex = index; item.run(); });
       menuList.appendChild(node);
     });
