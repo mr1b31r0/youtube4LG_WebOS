@@ -1,16 +1,27 @@
 {
-  "version": 2,
-  "apps": [
+  "paging": {
+    "page": 1,
+    "count": 1,
+    "maxPage": 1,
+    "itemsTotal": 1
+  },
+  "packages": [
     {
       "id": "youtube.leanback.v4",
-      "version": "2.0.2-custom",
-      "type": "web",
       "title": "YouTube Player (Rust)",
-      "appDescription": "Lightweight YouTube player with Rust backend. No Node.js bloat, yt-dlp stream extraction, optimized for older WebOS TVs.",
-      "iconColor": "#FF0000",
-      "sourceUrl": "https://raw.githubusercontent.com/mr1b31r0/youtube4LG_WebOS/main/youtube-custom.ipk",
-      "ipkUrl": "https://raw.githubusercontent.com/mr1b31r0/youtube4LG_WebOS/main/youtube-custom.ipk",
-      "changelog": "- Rust-based backend (550KB binary)\n- Embedded yt-dlp integration\n- Native HTML5 video player\n- Zero Node.js dependencies\n- Optimized for older WebOS 2.x\n- Direct stream playback"
+      "description": "Lightweight YouTube player - Rust backend, yt-dlp stream extraction, optimized for older WebOS TVs. No ads, no bloat.",
+      "iconUri": "https://raw.githubusercontent.com/mr1b31r0/youtube4LG_WebOS/main/icon.png",
+      "manifest": {
+        "id": "youtube.leanback.v4",
+        "version": "2.0.2-custom",
+        "type": "web",
+        "title": "YouTube Player (Rust)",
+        "appDescription": "Lightweight YouTube player with Rust backend. Direct stream playback, yt-dlp integration, optimized for WebOS 2.x+. No Node.js bloat, no ads, no tracking.",
+        "iconUri": "https://raw.githubusercontent.com/mr1b31r0/youtube4LG_WebOS/main/icon.png",
+        "sourceUrl": "https://github.com/mr1b31r0/youtube4LG_WebOS",
+        "rootRequired": false,
+        "ipkUrl": "https://raw.githubusercontent.com/mr1b31r0/youtube4LG_WebOS/main/youtube-custom.ipk"
+      }
     }
   ]
 }
