@@ -143,7 +143,29 @@
       });
       return;
     }
+    // Channel pages describe videos with this newer structure.
+    var lockup = node.lockupViewModel;
+    if (lockup && lockup.contentId && lockup.contentType === 'LOCKUP_CONTENT_TYPE_VIDEO') {
+      var meta = lockup.metadata && lockup.metadata.lockupMetadataViewModel;
+      found.push({
+        id: lockup.contentId,
+        title: meta && meta.title && meta.title.content ? meta.title.content : lockup.contentId,
+        channel: '',
+        length: firstBadge(lockup.contentImage) || ''
+      });
+      return;
+    }
     for (var key in node) { collectVideos(node[key], found); }
+  }
+
+  function firstBadge(node) {
+    if (!node || typeof node !== 'object') { return ''; }
+    if (node.thumbnailBadgeViewModel) { return node.thumbnailBadgeViewModel.text || ''; }
+    for (var key in node) {
+      var text = firstBadge(node[key]);
+      if (text) { return text; }
+    }
+    return '';
   }
 
   // onDone(error, [{ id, title, channel, length }])
@@ -156,5 +178,16 @@
     });
   }
 
-  window.YouTube = { resolve: resolve, search: search, getBytes: getBytes };
+  // The first page (up to 30) of a channel's uploads, newest first. onDone as for search.
+  function channelVideos(channelId, onDone) {
+    var VIDEOS_TAB = 'EgZ2aWRlb3PyBgQKAjoA';
+    post('browse', { browseId: channelId, params: VIDEOS_TAB, context: { client: SEARCH_CLIENT } }, function (error, json) {
+      if (error) { return onDone(error); }
+      var found = [];
+      collectVideos(json.contents, found);
+      onDone(null, found);
+    });
+  }
+
+  window.YouTube = { resolve: resolve, search: search, channelVideos: channelVideos, getBytes: getBytes };
 })();

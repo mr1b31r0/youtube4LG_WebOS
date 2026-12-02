@@ -23,9 +23,13 @@
   var statusBox = el('status');
 
   var playlists = loadPlaylists();   // [{ id, name, items: [{ id, title, channel, length }] }]
-  var searchResults = [{ id: 'aqz-KE-bpKQ', title: 'Test video: Big Buck Bunny', channel: 'Blender', length: '10:35' }];
+  var FEATURED_CHANNEL = { id: 'UCDAQAeFiiFKCax4TkxGE00A', name: 'NoHatHacker' };
+  var searchResults = [];            // the featured channel's videos until the first search
+  var showingFeatured = true;
+  var aboutOpen = false;
   var view = 'search';               // 'search' or a playlist id
-  var zone = 'main';                 // 'side' or 'main'
+  var zone = 'side';                 // 'side' or 'main'; starts on the menu so the TV keyboard stays closed
+  var touched = false;               // true once the user has pressed a key or clicked
   var sideItems = [];
   var sideIndex = 0;
   var mainItems = [];
@@ -105,6 +109,7 @@
       sideItems.push({ label: playlists[i].name + ' (' + playlists[i].items.length + ')', view: playlists[i].id });
     }
     sideItems.push({ label: '+ New playlist', run: function () { newPlaylist(null); } });
+    sideItems.push({ label: 'About', run: openAbout });
     sideList.innerHTML = '';
     sideItems.forEach(function (item, index) {
       var node = div('side-item', item.label);
@@ -131,10 +136,13 @@
     if (!playlist) {
       view = 'search';
       form.style.display = 'block';
-      heading.style.display = 'none';
+      heading.className = 'sub';
+      heading.style.display = showingFeatured && searchResults.length ? 'block' : 'none';
+      heading.textContent = 'Videos from the ' + FEATURED_CHANNEL.name + ' channel';
       searchResults.forEach(function (found) { mainItems.push({ video: found }); });
     } else {
       form.style.display = 'none';
+      heading.className = '';
       heading.style.display = 'block';
       heading.textContent = playlist.name;
       if (playlist.items.length) {
@@ -254,6 +262,7 @@
       if (error) { lastSearch = ''; toast('Search failed: ' + error, true); return; }
       if (text !== lastSearch) { return; }
       searchResults = found;
+      showingFeatured = false;
       if (view === 'search') {
         var typing = document.activeElement === query;
         buildMain();
@@ -272,6 +281,33 @@
     searchTimer = setTimeout(runSearch, 1500);
   });
   query.addEventListener('click', function () { focusMain(-1); });
+
+  function loadFeatured() {
+    window.YouTube.channelVideos(FEATURED_CHANNEL.id, function (error, found) {
+      if (error || !found.length || !showingFeatured) { return; }
+      for (var i = 0; i < found.length; i++) { found[i].channel = found[i].channel || FEATURED_CHANNEL.name; }
+      searchResults = found;
+      if (view !== 'search') { return; }
+      buildMain();
+      if (!touched) { zone = 'main'; mainIndex = 0; }
+      paint();
+    });
+  }
+
+  // ---------- about ----------
+
+  function openAbout() {
+    aboutOpen = true;
+    el('about').style.display = 'block';
+  }
+
+  function closeAbout() {
+    aboutOpen = false;
+    el('about').style.display = 'none';
+  }
+
+  el('about').addEventListener('click', closeAbout);
+  document.addEventListener('mousedown', function () { touched = true; });
 
   // ---------- menus ----------
 
@@ -575,30 +611,20 @@
 
   document.addEventListener('keydown', function (event) {
     var key = event.keyCode;
+    touched = true;
+    if (aboutOpen) { closeAbout(); event.preventDefault(); return; }
     var handled = queue ? playerKey(key) : menuItems ? menuKey(key) : browseKey(key);
     if (handled) { event.preventDefault(); }
   });
 
   refresh();
+  loadFeatured();
 
   // ---------- start-up screen ----------
 
-  // Stays up until the YouTube frame has loaded (searches need it), for at least 1.2 s and at most 4 s.
-  (function () {
-    var splash = document.getElementById('splash');
-    var frame = document.getElementById('yt-frame');
-    var shownAt = Date.now();
-    var done = false;
-    function hide() {
-      if (done) { return; }
-      done = true;
-      setTimeout(function () {
-        splash.className = 'gone';
-        setTimeout(function () { splash.style.display = 'none'; }, 600);
-      }, Math.max(0, 1200 - (Date.now() - shownAt)));
-    }
-    frame.addEventListener('load', hide);
-    frame.addEventListener('error', hide);
-    setTimeout(hide, 4000);
-  })();
+  setTimeout(function () {
+    var splash = el('splash');
+    splash.className = 'gone';
+    setTimeout(function () { splash.style.display = 'none'; }, 600);
+  }, 5000);
 })();

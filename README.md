@@ -80,6 +80,8 @@ The screen has a menu on the left (Search and your playlists) and a list on the 
 
 The Magic Remote pointer also works: point and click.
 
+Before the first search the list shows the videos of the [NoHatHacker](https://www.nohathacker.com) channel. **About** in the left menu explains why this app exists.
+
 ## Layout
 
 - `tv-app/yt.js`: YouTube requests (search, stream lookup), sent through a hidden youtube.com frame.
