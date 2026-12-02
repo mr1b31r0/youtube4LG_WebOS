@@ -104,6 +104,15 @@ This writes the package to `dist/` and updates `repo.json`. Commit and push both
 
 Developed against a 65UF850V (webOS 2.2.0), where search and playback work. No sign-in or subscriptions. The app depends on YouTube's private API, which can change without notice.
 
+## Credits
+
+All code in this repository is original. Two ideas came from studying other people's work, and they deserve the credit:
+
+- [Bolli YouTube](https://github.com/aktiwers/bolli-youtube): showed that the stream lookup can be done on the TV itself, and that requests sent through a hidden youtube.com frame avoid the `file://` origin being refused.
+- [webOS Homebrew](https://www.webosbrew.org/): Homebrew Channel and its repository format make installing this possible.
+
+Packages are built with LG's `ares-package`. This project is not affiliated with YouTube, Google or LG.
+
 ## License
 
 MIT
