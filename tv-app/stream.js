@@ -5,6 +5,7 @@
   var AHEAD = 40;        // seconds to keep buffered in front of the playhead
   var BEHIND = 20;       // seconds to keep behind it
   var MAX_RETRIES = 4;
+  var MAX_HOPS = 5;
 
   var session = null;
 
@@ -60,10 +61,16 @@
     onError(message);
   }
 
-  function fetchRange(current, track, from, to, onData, attempt) {
+  function fetchRange(current, track, from, to, onData, attempt, hops) {
     var generation = track.generation;
-    current.get(track.format.url + '&range=' + from + '-' + to, function (error, data) {
+    current.get(track.format.url + '&range=' + from + '-' + to + '&alr=yes', function (error, data, movedTo) {
       if (session !== current || track.generation !== generation) { return; }
+      if (movedTo && (hops || 0) < MAX_HOPS) {
+        // The media moved to another server: use it for this and every later request of the track.
+        track.format.url = movedTo.replace(/&range=[^&]*/, '').replace(/&alr=yes/, '');
+        return fetchRange(current, track, from, to, onData, attempt, (hops || 0) + 1);
+      }
+      if (movedTo) { error = 'media server keeps redirecting'; }
       if (error) {
         if ((attempt || 0) >= MAX_RETRIES) { return fail(current, error); }
         setTimeout(function () { fetchRange(current, track, from, to, onData, (attempt || 0) + 1); }, 1500);

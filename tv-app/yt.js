@@ -55,7 +55,9 @@
     });
   }
 
-  // onDone(error, ArrayBuffer)
+  // onDone(error, ArrayBuffer, movedTo). With alr=yes in the URL a media server that wants to hand the
+  // request to another server answers with that server's URL as text instead of an HTTP redirect;
+  // movedTo is then that URL and there is no data. (This engine refuses cross-site redirects in XHR.)
   function getBytes(url, onDone) {
     whenReady(function () {
       var request = newRequest();
@@ -65,7 +67,14 @@
       xhr.responseType = 'arraybuffer';
       xhr.timeout = 30000;
       xhr.onload = function () {
-        if (xhr.status === 200 || xhr.status === 206) { onDone(null, xhr.response); } else { onDone('media server answered HTTP ' + xhr.status + via); }
+        if (xhr.status !== 200 && xhr.status !== 206) { return onDone('media server answered HTTP ' + xhr.status + via); }
+        var type = xhr.getResponseHeader('Content-Type') || '';
+        if (type.indexOf('text/plain') === 0) {
+          var text = String.fromCharCode.apply(null, new Uint8Array(xhr.response)).replace(/\s+/g, '');
+          if (text.indexOf('https://') === 0) { return onDone(null, null, text); }
+          return onDone('media server sent an unexpected answer' + via);
+        }
+        onDone(null, xhr.response);
       };
       xhr.onerror = function () { onDone('media download blocked or no network' + via); };
       xhr.ontimeout = function () { onDone('media download timed out' + via); };
