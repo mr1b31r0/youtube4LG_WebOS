@@ -89,20 +89,22 @@
     post('player', { videoId: id, contentCheckOk: true, racyCheckOk: true, context: { client: client } }, onDone);
   }
 
-  function canPlay(format) {
+  // Recorded videos need a byte index; live streams have none and are read segment by segment.
+  function canPlay(format, live) {
     var Source = window.MediaSource || window.WebKitMediaSource;
-    return !!format.url && !!format.indexRange && !!format.initRange &&
+    return !!format.url && (live || (!!format.indexRange && !!format.initRange)) &&
       (!Source || !Source.isTypeSupported || Source.isTypeSupported(format.mimeType));
   }
 
   // Best H.264 video up to 1080p and the default AAC audio track.
   function pickFormats(json) {
     var formats = (json.streamingData && json.streamingData.adaptiveFormats) || [];
+    var live = !!(json.videoDetails && json.videoDetails.isLive);
     var video = null;
     var audio = null;
     for (var i = 0; i < formats.length; i++) {
       var format = formats[i];
-      if (!canPlay(format)) { continue; }
+      if (!canPlay(format, live)) { continue; }
       if (format.mimeType.indexOf('video/mp4; codecs="avc1') === 0 && format.height <= 1080) {
         if (!video || format.height > video.height || (format.height === video.height && format.bitrate > video.bitrate)) { video = format; }
       } else if (format.mimeType.indexOf('audio/mp4; codecs="mp4a.40.2') === 0 && !format.isDrc) {
@@ -110,10 +112,10 @@
         if (isDefault && (!audio || format.bitrate > audio.bitrate)) { audio = format; }
       }
     }
-    return video && audio ? { video: video, audio: audio } : null;
+    return video && audio ? { video: video, audio: audio, live: live } : null;
   }
 
-  // onDone(error, { title, seconds, video, audio })
+  // onDone(error, { title, seconds, video, audio, live })
   function resolve(id, onDone) {
     function finish(error, json) {
       if (error) { return onDone(error); }
@@ -152,19 +154,45 @@
       });
       return;
     }
-    // Channel pages describe videos with this newer structure.
+    // Channel and playlist pages, and playlists in search results, use this newer structure.
     var lockup = node.lockupViewModel;
-    if (lockup && lockup.contentId && lockup.contentType === 'LOCKUP_CONTENT_TYPE_VIDEO') {
+    if (lockup && lockup.contentId) {
       var meta = lockup.metadata && lockup.metadata.lockupMetadataViewModel;
-      found.push({
-        id: lockup.contentId,
-        title: meta && meta.title && meta.title.content ? meta.title.content : lockup.contentId,
-        channel: '',
-        length: firstBadge(lockup.contentImage) || ''
-      });
+      var title = meta && meta.title && meta.title.content ? meta.title.content : lockup.contentId;
+      var badge = firstBadge(lockup.contentImage) || '';
+      if (lockup.contentType === 'LOCKUP_CONTENT_TYPE_VIDEO') {
+        found.push({ id: lockup.contentId, title: title, channel: firstMetaText(meta), length: badge });
+      } else if (lockup.contentType === 'LOCKUP_CONTENT_TYPE_PLAYLIST' && /^(PL|OL|UU|FL)/.test(lockup.contentId)) {
+        // A YouTube playlist: no id of its own to play, so it carries `list` instead of `id`.
+        found.push({ list: lockup.contentId, title: title, channel: firstMetaText(meta), length: badge, thumb: thumbVideoId(lockup.contentImage) });
+      }
       return;
     }
     for (var key in node) { collectVideos(node[key], found); }
+  }
+
+  // The first line under a lockup's title is the channel name.
+  function firstMetaText(meta) {
+    try {
+      var part = meta.metadata.contentMetadataViewModel.metadataRows[0].metadataParts[0];
+      return part.text.content || '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  // The video whose picture a playlist uses as its cover, read from the picture's address.
+  function thumbVideoId(node) {
+    if (!node || typeof node !== 'object') { return ''; }
+    if (typeof node.url === 'string') {
+      var match = /\/vi\/([\w-]{11})\//.exec(node.url);
+      if (match) { return match[1]; }
+    }
+    for (var key in node) {
+      var id = thumbVideoId(node[key]);
+      if (id) { return id; }
+    }
+    return '';
   }
 
   function firstBadge(node) {
@@ -177,9 +205,14 @@
     return '';
   }
 
-  // onDone(error, [{ id, title, channel, length }])
-  function search(query, onDone) {
-    post('search', { query: query, context: { client: SEARCH_CLIENT } }, function (error, json) {
+  var SEARCH_FILTERS = { live: 'EgJAAQ==', playlists: 'EgIQAw==' };
+
+  // filter: '', 'live' or 'playlists'.
+  // onDone(error, [{ id, title, channel, length }]); a YouTube playlist has `list` in place of `id`.
+  function search(query, filter, onDone) {
+    var body = { query: query, context: { client: SEARCH_CLIENT } };
+    if (SEARCH_FILTERS[filter]) { body.params = SEARCH_FILTERS[filter]; }
+    post('search', body, function (error, json) {
       if (error) { return onDone(error); }
       var found = [];
       collectVideos(json.contents, found);
@@ -194,9 +227,71 @@
       if (error) { return onDone(error); }
       var found = [];
       collectVideos(json.contents, found);
+      // On a channel page the line under the title is the view count, not a channel name.
+      for (var i = 0; i < found.length; i++) { found[i].channel = ''; }
       onDone(null, found);
     });
   }
 
-  window.YouTube = { resolve: resolve, search: search, channelVideos: channelVideos, getBytes: getBytes };
+  function findToken(node) {
+    if (!node || typeof node !== 'object') { return null; }
+    if (node.continuationCommand && node.continuationCommand.token) { return node.continuationCommand.token; }
+    for (var key in node) {
+      var token = findToken(node[key]);
+      if (token) { return token; }
+    }
+    return null;
+  }
+
+  function continuationToken(json) {
+    // The first "load more" marker is the one at the end of the video list; a later one, when
+    // present, loads recommendations instead.
+    var holders = [];
+    (function walk(node) {
+      if (!node || typeof node !== 'object') { return; }
+      if (node.continuationItemRenderer) { holders.push(node.continuationItemRenderer); }
+      if (node.continuationItemViewModel) { holders.push(node.continuationItemViewModel); }
+      for (var key in node) { walk(node[key]); }
+    })(json);
+    for (var i = 0; i < holders.length; i++) {
+      var token = findToken(holders[i]);
+      if (token) { return token; }
+    }
+    return null;
+  }
+
+  // The videos of a YouTube playlist, up to PLAYLIST_LIMIT. onDone(error, { title, videos }).
+  var PLAYLIST_LIMIT = 300;
+  function playlistVideos(listId, onDone) {
+    var videos = [];
+    var seen = {};
+    var title = '';
+    function page(body, source) {
+      body.context = { client: SEARCH_CLIENT };
+      post('browse', body, function (error, json) {
+        if (error) { return videos.length ? onDone(null, { title: title, videos: videos }) : onDone(error); }
+        if (!title && json.metadata && json.metadata.playlistMetadataRenderer) { title = json.metadata.playlistMetadataRenderer.title || ''; }
+        var before = videos.length;
+        var found = [];
+        collectVideos(json[source], found);
+        for (var i = 0; i < found.length; i++) {
+          if (found[i].id && !seen[found[i].id]) {
+            seen[found[i].id] = true;
+            videos.push(found[i]);
+          }
+        }
+        var token = continuationToken(json[source]);
+        if (token && videos.length > before && videos.length < PLAYLIST_LIMIT) {
+          return page({ continuation: token }, 'onResponseReceivedActions');
+        }
+        if (!videos.length) { return onDone('this playlist is empty or private'); }
+        onDone(null, { title: title, videos: videos.slice(0, PLAYLIST_LIMIT) });
+      });
+    }
+    page({ browseId: 'VL' + listId }, 'contents');
+  }
+
+  window.YouTube = {
+    resolve: resolve, search: search, channelVideos: channelVideos, playlistVideos: playlistVideos, getBytes: getBytes
+  };
 })();

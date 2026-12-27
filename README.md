@@ -4,9 +4,12 @@ A standalone, minimal YouTube player for LG TVs whose stock YouTube app freezes 
 
 The app runs entirely on the TV, with no helper device. It asks YouTube for the video's H.264 and AAC streams and feeds them to the TV's video element in small pieces, keeping only about a minute buffered so multi-hour videos do not fill the TV's memory.
 
-- Search YouTube from the TV
-- Playlists stored on the TV: create, rename, delete, add, reorder, remove
+- Search YouTube from the TV, for everything, live streams only or playlists only
+- Live streams
+- YouTube playlists: open, play through, shuffle, or save a copy to the TV
+- Your own playlists stored on the TV: create, rename, delete, add, reorder, remove
 - Playlists play through automatically, with shuffle and previous / next
+- Search history with your top 10 and most recent searches
 - H.264 up to 1080p, seeking, progress bar
 
 ## Install
@@ -76,7 +79,15 @@ The screen has a menu on the left (Search and your playlists) and a list on the 
 
 **Search:** move up to the search box and type. Results appear about a second after you stop typing; press down to move into them.
 
-**Playlists:** on a search result press Right and choose a playlist, or "Add to a new playlist". Open a playlist from the left menu to play all of it, shuffle it, rename or delete it. Press Right on a video in a playlist to move it up or down or remove it. Playing from a playlist continues automatically to the end.
+After a search, the first row of the results says what is shown ("everything", "live streams only" or "playlists only"); press OK on it to change.
+
+**Live streams:** marked LIVE in the list. They play a few seconds behind the broadcast and can be paused, but not skipped forwards or backwards.
+
+**YouTube playlists:** marked "Playlist" in the results. OK opens one; from there you can play all of it, shuffle it, or choose "Save to my playlists" to keep a copy on the TV. Back returns to the results. Up to 300 videos of a playlist are loaded.
+
+**Search history:** a search is remembered once you play or add something from its results. "Search history" in the left menu shows your top 10 and your most recent searches; OK runs one again, Right lets you remove it. The history is stored on the TV only.
+
+**Your playlists:** on a search result press Right and choose a playlist, or "Add to a new playlist". Open a playlist from the left menu to play all of it, shuffle it, rename or delete it. Press Right on a video in a playlist to move it up or down or remove it. Playing from a playlist continues automatically to the end.
 
 The Magic Remote pointer also works: point and click.
 
@@ -85,7 +96,7 @@ Before the first search the list shows the videos of the [NoHatHacker YouTube ch
 ## Layout
 
 - `tv-app/yt.js`: YouTube requests (search, stream lookup), sent through a hidden youtube.com frame.
-- `tv-app/stream.js`: the player (Media Source Extensions, H.264 up to 1080p).
+- `tv-app/stream.js`: the player (Media Source Extensions, H.264 up to 1080p; byte ranges for recorded videos, numbered segments for live).
 - `tv-app/app.js`: the interface, playlists and remote-control handling. Plain ES5, because webOS 2.x runs a Chrome 38 era engine.
 - `build-ipk.sh`: packages `tv-app/` and regenerates `repo.json` with the matching hash.
 - `src/`: an earlier PC-side Rust backend that did the stream lookup with yt-dlp. The TV app no longer uses it.

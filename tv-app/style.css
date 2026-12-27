@@ -103,6 +103,9 @@ h1, h2, p {
 #heading {
   font-size: 2.4vw;
   padding-bottom: 1vh;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 #heading.sub {
@@ -151,6 +154,15 @@ h1, h2, p {
   padding-top: 0.6vh;
   font-size: 1.15vw;
   color: #aaa;
+}
+
+.row .meta.live {
+  color: #f44;
+  font-weight: bold;
+}
+
+.row.focused .meta.live {
+  color: #fff;
 }
 
 .row.focused .meta {
